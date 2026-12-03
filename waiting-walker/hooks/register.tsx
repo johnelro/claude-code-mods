@@ -48,21 +48,32 @@ const HOPPING = `<svg xmlns="http://www.w3.org/2000/svg" width="${TRACK}" height
 @keyframes h{0%,100%{transform:translate(0px,6px)}40%{transform:translate(0px,0px)}}
 </style><g class="h" transform="translate(0 6)">${mascot()}</g></svg>`
 
-// The terminal has no pictures or CSS: the same mascot in block characters, moved one column per tick.
-const BLOCK_BODY = ['  █▀███▀█  ', '▀▀███████▀▀']
-const BLOCK_LEGS = ['  ▀ ▀ ▀ ▀  ', ' ▀ ▀   ▀ ▀ ']
+// The terminal has no pictures or CSS: the same pixels in half-block characters, two pixel rows a line,
+// moved one column per tick. Like the picture it steps, looks where it walks, blinks at each end and hops when done.
+const HALF = [' ', '▄', '▀', '█']   // by top pixel * 2 + bottom pixel
 const STEP_MS = 250
 const SPAN = 12                  // columns it walks
 const PAUSE = 4                  // ticks it stands at each end
 
-function blocks(t: number, walking: boolean): string {
+function blocks(t: number, walking: boolean, hop = false): string {
   const step = Math.floor(t / STEP_MS)
   const i = step % (2 * (SPAN + PAUSE))     // right for SPAN, pause, left for SPAN, pause
   const right = i < SPAN
   const left = i >= SPAN + PAUSE && i < 2 * SPAN + PAUSE
+  const moving = walking && (right || left)
   const pos = !walking ? 0 : right ? i : left ? 2 * SPAN + PAUSE - i : i < SPAN + PAUSE ? SPAN : 0
-  const legs = BLOCK_LEGS[walking && (right || left) ? step % 2 : 0] ?? ''
-  return [...BLOCK_BODY, legs].map(l => (' '.repeat(pos) + l).padEnd(SPAN + l.length)).join('\n')
+  const look = moving ? (right ? 1 : -1) : 0
+  const blink = walking && !moving && (i - SPAN) % (SPAN + PAUSE) === 1     // the second tick of each pause
+  const lifted = moving ? (step % 2 ? LEGS_A : LEGS_B) : []                 // that pair is one pixel shorter
+  const pixel = (x: number, y: number) => y < 5
+    ? BODY[y]?.[x] === '#' && !(EYES.includes(x - look) && (y === 2 || (y === 1 && !blink)))
+    : y < 7 && [...LEGS_A, ...LEGS_B].includes(x) && (y === 5 || !lifted.includes(x))
+  const top = hop ? 0 : -1                  // standing, an empty pixel row above it; hopping, up one pixel
+  return [0, 1, 2, 3].map(r => {
+    const y = top + 2 * r
+    const line = Array.from({ length: 11 }, (_, x) => HALF[(pixel(x, y) ? 2 : 0) + (pixel(x, y + 1) ? 1 : 0)]).join('')
+    return (' '.repeat(pos) + line).padEnd(SPAN + 11)
+  }).join('\n')
 }
 
 function clock(ms: number): string {
@@ -174,8 +185,11 @@ export const register: Register = on => {
     const { Box, Text } = $.ui.resolve(e)
     return (
       <Box flexDirection="row" gap={2}>
-        <Text color={ORANGE}>{blocks(t, list.length > 0)}</Text>
-        <Box flexDirection="column">
+        {/* the mascot never shrinks (its lines would wrap and break the drawing): long text wraps in its own column */}
+        <Box flexShrink={0}>
+          <Text color={ORANGE}>{blocks(t, list.length > 0, !list.length && !!fin && t - fin.at < 2 * STEP_MS)}</Text>
+        </Box>
+        <Box flexDirection="column" flexShrink={1}>
           <Text bold>{title}</Text>
           {lines.map(l => <Text key={l.split(' · ')[0]} dimColor>{l}</Text>)}
         </Box>
