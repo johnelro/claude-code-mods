@@ -48,8 +48,22 @@ const HOPPING = `<svg xmlns="http://www.w3.org/2000/svg" width="${TRACK}" height
 @keyframes h{0%,100%{transform:translate(0px,6px)}40%{transform:translate(0px,0px)}}
 </style><g class="h" transform="translate(0 6)">${mascot()}</g></svg>`
 
-// The terminal has no pictures: the same mascot in block characters.
-const BLOCKS = '  █▀███▀█  \n▀▀███████▀▀\n  ▀ ▀ ▀ ▀  '
+// The terminal has no pictures or CSS: the same mascot in block characters, moved one column per tick.
+const BLOCK_BODY = ['  █▀███▀█  ', '▀▀███████▀▀']
+const BLOCK_LEGS = ['  ▀ ▀ ▀ ▀  ', ' ▀ ▀   ▀ ▀ ']
+const STEP_MS = 250
+const SPAN = 12                  // columns it walks
+const PAUSE = 4                  // ticks it stands at each end
+
+function blocks(t: number, walking: boolean): string {
+  const step = Math.floor(t / STEP_MS)
+  const i = step % (2 * (SPAN + PAUSE))     // right for SPAN, pause, left for SPAN, pause
+  const right = i < SPAN
+  const left = i >= SPAN + PAUSE && i < 2 * SPAN + PAUSE
+  const pos = !walking ? 0 : right ? i : left ? 2 * SPAN + PAUSE - i : i < SPAN + PAUSE ? SPAN : 0
+  const legs = BLOCK_LEGS[walking && (right || left) ? step % 2 : 0] ?? ''
+  return [...BLOCK_BODY, legs].map(l => (' '.repeat(pos) + l).padEnd(SPAN + l.length)).join('\n')
+}
 
 function clock(ms: number): string {
   const s = Math.max(0, Math.round(ms / 1000))
@@ -64,10 +78,10 @@ function stopTicker() {
   ticker = undefined
 }
 
-// Once a second: the timer moves on, and jobs nobody heard of for hours are dropped.
+// Each step: the terminal mascot and the timer move on, and jobs nobody heard of for hours are dropped.
 function startTicker($: EngineInterface) {
   if (ticker) return
-  ticker = $.clock.every(1000, () => {
+  ticker = $.clock.every(STEP_MS, () => {
     void tick($)
   })
 }
@@ -160,7 +174,7 @@ export const register: Register = on => {
     const { Box, Text } = $.ui.resolve(e)
     return (
       <Box flexDirection="row" gap={2}>
-        <Text color={ORANGE}>{BLOCKS}</Text>
+        <Text color={ORANGE}>{blocks(t, list.length > 0)}</Text>
         <Box flexDirection="column">
           <Text bold>{title}</Text>
           {lines.map(l => <Text key={l.split(' · ')[0]} dimColor>{l}</Text>)}

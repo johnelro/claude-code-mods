@@ -47,3 +47,31 @@ test('walks while a background job runs, then says it finished', async ($, on) =
   expect((await ui.find({ type: 'Text', text: /finished/ }))?.text).toMatch(/^✅ Full test suite finished · (\d+m )?\d+s$/)
   await ui.unmount()
 })
+
+// The terminal has no CSS animation: the block mascot itself must move as time passes.
+test('walks in the terminal too', async ($, on) => {
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  let clock = 1_000
+  on('clock.now', () => ({ value: (clock += 1_000) }))
+  on('clock.every', () => ({ value: undefined }))
+  on('clock.after', () => ({ value: undefined }))
+  on('tool.call', () => ({ result: { stdout: '', stderr: '', interrupted: false, backgroundTaskId: 'job1' } }))
+  on('ui.render', ($, e) => {
+    const { Text } = $.ui.resolve(e)
+    return <Text>engine</Text>
+  })
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+
+  const mascot = async () => {
+    const band = await $.ui.mount({ ...BAND, surface: 'terminal' })
+    const text = (await band.find({ type: 'Text', text: /█/ }))?.text
+    await band.unmount()
+    return text
+  }
+  await $.tool.call({ tool: 'Bash', command: 'sleep 9', description: 'Job', run_in_background: true })
+  const before = await mascot()
+  await $.tool.call({ tool: 'Bash', command: 'sleep 9', description: 'Job', run_in_background: true }) // moves `now` on
+  const after = await mascot()
+  expect(before).toMatch(/█/)
+  expect(after).not.toBe(before)
+})
