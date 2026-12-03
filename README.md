@@ -6,8 +6,14 @@ Mods for Claude Code.
 
 While Claude waits for a background job (a long test run, a build), Claude's orange pixel mascot walks back and forth above the prompt, with the job's name and a timer. When the job finishes it hops, says "✅ … finished", and disappears a few seconds later.
 
+![Claude's orange pixel mascot walking back and forth beside "Claude is waiting…", the job's name and its timer](docs/waiting-walker.svg)
+
+In the terminal:
+
+![In the terminal: Claude's block-character mascot walks back and forth above the prompt beside "Claude is waiting…", the job's name and its timer, then hops when the job has finished](docs/waiting-walker-terminal.svg)
+
 - VS Code and the desktop app: the animated mascot.
-- Terminal: the mascot in block characters walks back and forth too, with the same job list and timer.
+- Terminal: the same pixel mascot in block characters walks back and forth too, steps, looks where it is going, blinks at each end and hops when the job is done, with the same job list and timer.
 - VS Code and the desktop app respect "reduce motion": the mascot stands still. The terminal walk does not, as Claude Code does not pass that setting to this kind of hook.
 
 ### Install

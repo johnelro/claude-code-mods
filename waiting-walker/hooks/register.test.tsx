@@ -73,5 +73,6 @@ test('walks in the terminal too', async ($, on) => {
   await $.tool.call({ tool: 'Bash', command: 'sleep 9', description: 'Job', run_in_background: true }) // moves `now` on
   const after = await mascot()
   expect(before).toMatch(/█/)
+  expect(before?.split('\n')).toHaveLength(4)     // 7 pixel rows (body and legs), two a line
   expect(after).not.toBe(before)
 })
