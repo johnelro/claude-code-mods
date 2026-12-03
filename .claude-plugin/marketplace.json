@@ -1,0 +1,11 @@
+{
+  "name": "claude-code-mods",
+  "owner": { "name": "johnelro" },
+  "plugins": [
+    {
+      "name": "waiting-walker",
+      "source": "./waiting-walker",
+      "description": "Claude's pixel mascot walks back and forth above the prompt while a background job runs, then hops and disappears when it's done."
+    }
+  ]
+}

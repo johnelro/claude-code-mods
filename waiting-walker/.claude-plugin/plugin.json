@@ -1,0 +1,6 @@
+{
+  "name": "waiting-walker",
+  "version": "0.1.0",
+  "description": "While a background job runs, Claude's orange pixel mascot walks back and forth above the prompt with the job's name and a timer; it hops and disappears when the job is done.",
+  "types": "./types/index.d.ts"
+}
